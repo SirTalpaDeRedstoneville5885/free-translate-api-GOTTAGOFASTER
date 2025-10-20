@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 	"runtime"
-	"time"
+	// "time"
 
 	"github.com/bregydoc/gtranslate"
 	"github.com/rs/cors"
