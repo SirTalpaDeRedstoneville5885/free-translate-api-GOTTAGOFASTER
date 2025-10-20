@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"runtime"
 	"sync"
 	"time"
 
@@ -103,6 +104,7 @@ func sendJSONResponse(w http.ResponseWriter, data interface{}, statusCode int) {
 }
 
 func main() {
+	runtime.GOMAXPROCS(runtime.NumCPU()) // usa tutti i core
 	mux := http.NewServeMux()
 	mux.HandleFunc("/translate", TranslateHandler)
 
