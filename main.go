@@ -70,44 +70,45 @@ func TranslateHandler(w http.ResponseWriter, r *http.Request) {
 //  HANDLER BATCH
 // ======================
 
+// Aggiungi nel main.go
+
+type BatchRequest struct {
+	Text  string   `json:"text"`
+	Langs []string `json:"langs"`
+}
+
 func TranslateBatchHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	var request TranslateRequest
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+	var req BatchRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		sendErrorResponse(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
 
-	if request.Text == "" || len(request.Langs) == 0 {
-		sendErrorResponse(w, "Missing text or langs array", http.StatusBadRequest)
-		return
-	}
-
-	current := request.Text
-	for _, lang := range request.Langs {
-		translated, err := gtranslate.TranslateWithParams(current, gtranslate.TranslationParams{
+	text := req.Text
+	for _, lang := range req.Langs {
+		t, err := gtranslate.TranslateWithParams(text, gtranslate.TranslationParams{
 			From: "auto",
 			To:   lang,
 		})
 		if err != nil {
-			log.Printf("[WARN] translation to %s failed: %v", lang, err)
-			continue // prova la lingua successiva
+			sendErrorResponse(w, fmt.Sprintf("Error translating to %s", lang), http.StatusInternalServerError)
+			return
 		}
-		current = translated
-		time.Sleep(50 * time.Millisecond) // piccolo delay per sicurezza Google
+		text = t
 	}
 
-	response := TranslateResponse{
-		TranslatedText: current,
+	sendJSONResponse(w, TranslateResponse{
+		TranslatedText: text,
 		Status:         true,
 		Message:        "",
-	}
-	sendJSONResponse(w, response, http.StatusOK)
+	}, http.StatusOK)
 }
+
 
 // ======================
 //  UTILITÀ
@@ -138,7 +139,8 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/translate", TranslateHandler)
-	mux.HandleFunc("/translate-batch", TranslateBatchHandler) // nuovo endpoint
+	mux.HandleFunc("/translate-batch", TranslateBatchHandler) // 👈 nuovo endpoint
+
 
 	c := cors.Default().Handler(mux)
 
